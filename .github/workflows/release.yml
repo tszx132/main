@@ -1,0 +1,35 @@
+name: Production Deploy
+
+on: # yamllint disable-line rule:truthy
+  workflow_dispatch:
+  release:
+    types: [released]
+
+env:
+  SUPPLY_UPLOAD_MAX_RETRIES: 5
+
+permissions:
+  contents: read
+
+jobs:
+  play_promote_production:
+    name: Play Publish Production
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd # v5.0.1
+
+      - uses: ruby/setup-ruby@8aeb6ff8030dd539317f8e1769a044873b56ea71 # v1.268.0
+        with:
+          ruby-version: "3.4.7"
+          bundler-cache: true
+
+      - uses: ./.github/actions/inflate-secrets
+        name: Inflate Secrets
+        with:
+          keystore: ${{ secrets.ORIGINAL_KEYSTORE_FILE }}
+          google-services: ${{ secrets.GOOGLESERVICES }}
+          firebase-creds: ${{ secrets.FIREBASECREDS }}
+          playstore-creds: ${{ secrets.PLAYSTORECREDS }}
+
+      - name: Promote Beta to Production Play Store
+        run: bundle exec fastlane promote_to_production
